@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SamLux - متجر شامل ومطور</title>
+<style>
+/* ------------------------------------- */
+/* التنسيقات الأساسية والتحريك التدرجي   */
+/* ------------------------------------- */
+body {
+  font-family: sans-serif;
+  margin:0; padding:0;
+  background: linear-gradient(-45deg,#ff9a9e,#fad0c4,#fbc2eb,#a18cd1,#fbc2eb);
+  background-size:400% 400%;
+  animation: gradientBG 12s ease infinite;
+  text-align: right;
+}
+@keyframes gradientBG {0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+
+.page{display:none; padding:20px; max-width:600px; margin:auto;}
+.active{display:block;}
+
+input, select, textarea, button{width:100%; padding:10px; margin:6px 0; border-radius:6px; border:1px solid #ccc; box-sizing: border-box;}
+button{cursor:pointer; background:#222; color:white; border:none; transition: background 0.3s;}
+button:hover{background:#d6336c;}
+a{color:#222; cursor:pointer; text-decoration:underline;}
+
+/* تنسيق السلة */
+#cartItems li{margin:6px 0; display:flex; justify-content:space-between; align-items:center;}
+#cartItems li button{margin-right:6px; padding:4px; background:#f55; border:none; color:#fff; border-radius:4px; cursor:pointer; width: auto;}
+
+/* تنسيق المنتج */
+.product{background:rgba(255,255,255,0.9); padding:12px; border-radius:10px; margin:10px 0;}
+.product img {max-width: 100%; height: auto; border-radius: 8px;}
+.p-name, .p-price {font-weight: bold; margin: 4px 0;}
+.cart-item{animation:addToCartAnim 0.36s ease-out;}
+@keyframes addToCartAnim{0%{transform:scale(0.95);opacity:0}100%{transform:scale(1);opacity:1;}}
+
+#successMsg{display:none; background:#d4edda; color:#155724; padding:10px; border-radius:6px; margin-top:10px; text-align:center;}
+
+/* ===== رأس المتجر وأيقونة المستخدم ===== */
+.store-header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  background:rgba(255,255,255,0.85);
+  padding:12px 20px;
+  border-radius:0 0 12px 12px;
+  box-shadow:0 2px 8px rgba(0,0,0,0.1);
+}
+.user-menu { position:relative; }
+.user-icon { background:#111; color:white; width: auto; }
+.user-icon:hover { background:#d6336c; }
+.dropdown { left:0; position:absolute; top:45px; background:white; border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,0.15); padding:12px; min-width:180px; z-index:100; text-align:right;}
+.dropdown button { background:#d6336c; }
+.dropdown button:hover { background:#111; }
+
+
+/* ------------------------------------- */
+/* تنسيق الإشعارات (Toasts)              */
+/* ------------------------------------- */
+#toastContainer {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 1000;
+}
+.toast {
+    background-color: #333;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    opacity: 0;
+    transition: opacity 0.5s, transform 0.5s;
+    transform: translateX(100%);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    min-width: 250px;
+    text-align: right;
+}
+.toast.show {
+    opacity: 1;
+    transform: translateX(0);
+}
+.toast.success { background-color: #28a745; }
+.toast.error { background-color: #dc3545; }
+.toast.info { background-color: #007bff; }
+
+/* ------------------------------------- */
+/* تنسيق شريط تمرير التصنيفات (الأعلى) */
+/* ------------------------------------- */
+#categoriesSection { padding: 30px 0;}
+.cat-title { font-size: 24px; font-weight: bold; margin-bottom: 15px; color: #fff; text-shadow: 1px 1px 3px rgba(0,0,0,0.3); padding: 0 20px; }
+.cat-slider { position: relative; overflow: hidden; max-width: 100%; margin: auto; }
+.cat-container { display: flex; transition: transform 0.6s ease; flex-direction: row-reverse; padding: 0 20px; }
+.cat-card { background: rgba(255,255,255,0.9); border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.15); min-width: 220px; margin: 0 10px; flex-shrink: 0; transition: transform 0.3s; }
+.cat-card:hover { transform: translateY(-5px); }
+.cat-card img { width: 100%; height: 140px; border-radius: 16px 16px 0 0; object-fit: cover; }
+.cat-card h3, .cat-card p { padding: 0 10px; }
+.cat-card p { color: #d6336c; }
+.cat-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.5); color: white; border: none; border-radius: 50%; font-size: 22px; padding: 6px 10px; width: auto; z-index: 5; }
+.cat-btn:hover { background: rgba(0,0,0,0.8); }
+.cat-btn.prev { right: 5px; } 
+.cat-btn.next { left: 5px; } 
+
+/* ------------------------------------- */
+/* تنسيق شريط تمرير المنتجات (المجلات) */
+/* ------------------------------------- */
+#magazineCarouselSection { padding: 30px 0; }
+.magazine-card {
+    min-width: 300px;
+    flex-shrink: 0;
+    text-align: center;
+    border-radius: 6px;
+    overflow: hidden;
+    background-color: #fff;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    margin: 0 15px;
+}
+
+.magazine-card img { width: 100%; height: 400px; object-fit: cover; display: block; }
+.magazine-card h3 { margin: 10px 0 5px; font-size: 18px; padding: 0 10px; }
+.magazine-card p { margin: 0 0 10px; color: #666; padding: 0 10px; }
+
+.carousel-track { display: flex; transition: transform 0.5s ease-in-out; flex-direction: row-reverse; padding: 0 20px; }
+.nav-btn { position: absolute; top: 50%; transform: translateY(-50%); background-color: rgba(0, 0, 0, 0.5); color: white; border: none; padding: 15px 10px; cursor: pointer; z-index: 10; font-size: 24px; line-height: 1; border-radius: 4px; transition: background-color 0.3s; width: auto; }
+.nav-btn:hover { background-color: rgba(0, 0, 0, 0.8); }
+.nav-btn.left { left: 0; }
+.nav-btn.right { right: 0; }
+/* ------------------------------------- */
+
+/* تنسيق الشبكة */
+.products-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+.section-title { margin: 20px 0; font-size: 22px; border-bottom: 2px solid #d6336c; display: inline-block; padding-bottom: 5px; }
+</style>
+</head>
+<body>
+
+<div id="signupPage" class="page active">
+  <h2>✍️ إنشاء حساب</h2>
+  <input id="signupName" type="text" placeholder="الاسم الكامل" required>
+  <input id="signupEmail" type="email" placeholder="البريد الإلكتروني" required>
+  <input id="signupPassword" type="password" placeholder="كلمة المرور" required>
+  <button onclick="signup()">إنشاء حساب</button>
+  <p>لديك حساب؟ <a onclick="showPage('loginPage')">تسجيل دخول</a></p>
+</div>
+
+<div id="loginPage" class="page">
+  <h2>🔐 تسجيل دخول</h2>
+  <input id="loginEmail" type="email" placeholder="البريد الإلكتروني" required>
+  <input id="loginPassword" type="password" placeholder="كلمة المرور" required>
+  <button onclick="login()">دخول</button>
+  <p>ليس لديك حساب؟ <a onclick="showPage('signupPage')">إنشاء حساب</a></p>
+</div>
+
+<div id="storePage" class="page">
+  <header class="store-header">
+    <h2>🛍️ SamLux</h2>
+    <div class="user-menu">
+      <button id="userBtn" class="user-icon">👤</button>
+      <div id="userDropdown" class="dropdown">
+        <p id="dropdownName">الاسم: -</p>
+        <p id="dropdownEmail">الإيميل: -</p>
+        <button onclick="logout()">🚪 تسجيل الخروج</button>
+      </div>
+    </div>
+  </header>
+
+    <section id="categoriesSection">
+        <h2 class="cat-title">🌟 منتجاتنا المميزة</h2>
+        <div class="cat-slider">
+            <button class="cat-btn prev" id="catPrevBtn">❮</button> 
+            <div class="cat-container">
+                
+                <div class="cat-card product" data-has-size="false">
+                    <img src="https://images.unsplash.com/photo-1600180758890-6b94519a8ba6?w=500" alt="عطور">
+                    <h3 class="p-name">عطر SamLux Amber</h3>
+                    <div class="p-price" style="display:none;">150.00</div>
+                    <p>عطر شرقي فاخر</p>
+                    <input type="hidden" class="p-qty" value="1" min="1">
+                    <button class="add-btn" style="width: 90%; margin: 5px auto 10px;" 
+                            onclick="addToCartFromElem(this)">🛒 إضافة للسلة (150 د.ت)</button>
+                </div>
+
+                <div class="cat-card product" data-has-size="false">
+                    <img src="https://images.unsplash.com/photo-1520975918318-5f7f5f1a0d3f?w=500" alt="ملابس">
+                    <h3 class="p-name">قميص SamLux Casual</h3>
+                    <div class="p-price" style="display:none;">80.00</div>
+                    <p>ألوان متعددة</p>
+                    <input type="hidden" class="p-qty" value="1" min="1">
+                    <button class="add-btn" style="width: 90%; margin: 5px auto 10px;" 
+                            onclick="addToCartFromElem(this)">🛒 إضافة للسلة (80 د.ت)</button>
+                </div>
+                
+                <div class="cat-card product" data-has-size="false">
+                    <img src="https://images.unsplash.com/photo-1585386959984-a415522316e2?w=500" alt="إكسسوارات">
+                    <h3 class="p-name">ساعة SamLux Classic</h3>
+                    <div class="p-price" style="display:none;">110.00</div>
+                    <p>إصدار محدود</p>
+                    <input type="hidden" class="p-qty" value="1" min="1">
+                    <button class="add-btn" style="width: 90%; margin: 5px auto 10px;" 
+                            onclick="addToCartFromElem(this)">🛒 إضافة للسلة (110 د.ت)</button>
+                </div>
+
+                <div class="cat-card product" data-has-size="false">
+                    <img src="https://images.unsplash.com/photo-1603808033192-082d6919d1d7?w=500" alt="حقائب">
+                    <h3 class="p-name">حقيبة كتف جلدية</h3>
+                    <div class="p-price" style="display:none;">95.00</div>
+                    <p>جلد طبيعي</p>
+                    <input type="hidden" class="p-qty" value="1" min="1">
+                    <button class="add-btn" style="width: 90%; margin: 5px auto 10px;" 
+                            onclick="addToCartFromElem(this)">🛒 إضافة للسلة (95 د.ت)</button>
+                </div>
+
+            </div>
+            <button class="cat-btn next" id="catNextBtn">❯</button>
+        </div>
+    </section>
+
+    <section id="magazineCarouselSection">
+        <h2 class="section-title">✨ عروض مجلة SamLux اليومية</h2>
+
+        <div class="carousel-container" style="position: relative;">
+            <button class="nav-btn right" onclick="slideMagazine(-1)">&#10095;</button>
+
+            <div class="carousel-track" id="magazineTrack">
+                <div class="magazine-card product" data-has-size="false">
+                    <img src="https://via.placeholder.com/300x450/2E8B57/FFFFFF?text=عطر+مميز" alt="عطر مميز">
+                    <h3 class="p-name">عطر SamLux Blue</h3>
+                    <p>عطر رجالي منعش</p>
+                    <div class="p-price" style="display:none;">130.00</div>
+                    <input type="hidden" class="p-qty" value="1" min="1">
+                    <button style="margin-top:0;" onclick="addToCartFromElem(this)">🛒 إضافة للسلة (130 د.ت)</button>
+                </div>
+
+                <div class="magazine-card product" data-has-size="true">
+                    <img src="https://via.placeholder.com/300x450/8A2BE2/FFFFFF?text=فستان+سهرة" alt="فستان سهرة">
+                    <h3 class="p-name">فستان سهرة Violet</h3>
+                    <p>مقاسات متعددة</p>
+                    <div class="p-price" style="display:none;">250.00</div>
+                    <div class="p-controls">
+                        <label style="font-weight: normal; margin-bottom: 0;">المقاس:</label>
+                        <select class="p-size">
+                            <option value="S">S</option><option value="M">M</option><option value="L">L</option>
+                        </select>
+                         <input type="hidden" class="p-qty" value="1" min="1">
+                    </div>
+                    <button style="margin-top:0;" onclick="addToCartFromElem(this)">🛒 إضافة للسلة (250 د.ت)</button>
+                </div>
+                
+                <div class="magazine-card product" data-has-size="false">
+                    <img src="https://via.placeholder.com/300x450/CD853F/FFFFFF?text=حقيبة+جلدية" alt="حقيبة جلدية">
+                    <h3 class="p-name">حقيبة جلدية بنية</h3>
+                    <p>جلد طبيعي فاخر</p>
+                    <div class="p-price" style="display:none;">180.00</div>
+                     <input type="hidden" class="p-qty" value="1" min="1">
+                    <button style="margin-top:0;" onclick="addToCartFromElem(this)">🛒 إضافة للسلة (180 د.ت)</button>
+                </div>
+            </div>
+
+            <button class="nav-btn left" onclick="slideMagazine(1)">&#10094;</button>
+        </div>
+    </section>
+
+    <section id="clothesSection">
+      <h3 class="section-title">👕 الملابس</h3>
+      <div class="products-grid">
+        <div class="product" data-has-size="true">
+          <img src="https://via.placeholder.com/600x400?text=قميص+1" alt="قميص 1">
+          <div class="p-name">قميص SamLux رجالي</div>
+          <div class="p-price">75.00</div>
+          <div class="p-controls">
+            <label>المقاس:</label>
+            <select class="p-size">
+              <option value="S">S</option><option value="M">M</option><option value="L">L</option><option value="XL">XL</option>
+            </select>
+            <label>العدد</label>
+            <input type="number" class="p-qty" value="1" min="1">
+          </div>
+          <button class="add-btn" onclick="addToCartFromElem(this)">🛒 إضافة للسلة</button>
+        </div>
+
+        <div class="product" data-has-size="true">
+          <img src="https://via.placeholder.com/600x400?text=جاكيت+1" alt="جاكيت 1">
+          <div class="p-name">جاكيت SamLux نسائي</div>
+          <div class="p-price">110.00</div>
+          <div class="p-controls">
+            <label>المقاس:</label>
+            <select class="p-size">
+              <option value="S">S</option><option value="M">M</option><option value="L">L</option>
+            </select>
+            <label>العدد</label>
+            <input type="number" class="p-qty" value="1" min="1">
+          </div>
+          <button class="add-btn" onclick="addToCartFromElem(this)">🛒 إضافة للسلة</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="productsList">
+        <h3 class="section-title">⌚ ساعات وإكسسوارات</h3>
+        <div class="products-grid">
+            <div class="product" data-has-size="false">
+                <img src="https://images.unsplash.com/photo-1511389026070-a14ae610a1be?w=500" alt="ساعة 1">
+                <div class="p-name">ساعة SamLux Gold</div>
+                <div class="p-price">120.00</div>
+                <div class="p-controls">
+                    <label>العدد</label>
+                    <input type="number" class="p-qty" value="1" min="1">
+                </div>
+                <button onclick="addToCartFromElem(this)">🛒 إضافة للسلة</button>
+            </div>
+            
+            <div class="product" data-has-size="false">
+                <img src="https://images.unsplash.com/photo-1542496658-e33a6d0d2266?w=500" alt="نظارة 1">
+                <div class="p-name">نظارة SamLux شمسية</div>
+                <div class="p-price">60.00</div>
+                 <div class="p-controls">
+                    <label>العدد</label>
+                    <input type="number" class="p-qty" value="1" min="1">
+                </div>
+                <button onclick="addToCartFromElem(this)">🛒 إضافة للسلة</button>
+            </div>
+        </div>
+    </section>
+  
+  <section>
+    <h3>🧾 سلة المشتريات</h3>
+    <ul id="cartItems"></ul>
+  </section>
+
+  <div class="checkout">
+    <form onsubmit="event.preventDefault(); sendOrder();">
+      <label>الاسم الكامل:</label>
+      <input id="custName" type="text" required>
+      <label>العنوان:</label>
+      <textarea id="custAddress" required></textarea>
+      <label>رقم الهاتف:</label>
+      <input id="custPhone" type="text" required>
+      <button>📲 إرسال الطلب عبر واتساب</button>
+    </form>
+    <div id="successMsg">✅ تم إرسال طلبك! سنتواصل معك قريبًا.</div>
+  </div>
+
+  <section>
+    <h3>تواصل معنا</h3>
+    <p>📞 واتساب: <a href="https://wa.me/21629659141" target="_blank">+216 29659141</a></p>
+    <p>🚚 التوصيل عبر البريد السريع</p>
+  </section>
+</div>
+
+<div id="toastContainer"></div>
+
+<script>
+// ===== وظائف الإشعارات والتحقق =====
+function showToast(message, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+
+    container.appendChild(toast);
+    setTimeout(() => { toast.classList.add('show'); }, 10);
+    setTimeout(() => {
+        toast.classList.remove('show');
+        toast.addEventListener('transitionend', () => { container.removeChild(toast); });
+    }, 3000);
+}
+function isValidEmail(email) {
+    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return regex.test(email);
+}
+
+// ===== وظائف التسجيل والدخول =====
+function showPage(pageId){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+}
+function signup(){
+  const name=document.getElementById('signupName').value.trim();
+  const email=document.getElementById('signupEmail').value.trim();
+  const pass=document.getElementById('signupPassword').value;
+  
+  if(!name||!email||!pass){ showToast('⚠️ الرجاء ملء جميع الحقول.', 'error'); return; }
+  if (!isValidEmail(email)) { showToast('❌ صيغة البريد الإلكتروني غير صحيحة.', 'error'); return; }
+  
+  localStorage.setItem('user', JSON.stringify({name,email,pass}));
+  showToast('✅ تم إنشاء الحساب بنجاح.', 'success');
+  showPage('loginPage');
+}
+function login(){
+  const email=document.getElementById('loginEmail').value.trim();
+  const pass=document.getElementById('loginPassword').value;
+  
+  if (!isValidEmail(email)) { showToast('❌ صيغة البريد الإلكتروني غير صحيحة.', 'error'); return; }
+  
+  const user=JSON.parse(localStorage.getItem('user'));
+  if(user && email===user.email && pass===user.pass){
+    localStorage.setItem('loggedInUser', JSON.stringify(user));
+    showToast(`مرحباً بك، ${user.name}! 👋`, 'success');
+    showPage('storePage');
+    loadCart();
+    updateUserDropdown(user);
+  } else {
+      showToast('❌ البريد أو كلمة المرور غير صحيحة.', 'error');
+  }
+}
+function logout(){
+  localStorage.removeItem('loggedInUser');
+  showToast('🚪 تم تسجيل الخروج بنجاح.', 'info');
+  showPage('loginPage');
+}
+
+// ===== وظائف السلة والإضافة (مرنة لجميع الأقسام) =====
+function addToCartFromElem(btn){
+  const card=btn.closest('.product');
+  const name=card.querySelector('.p-name').innerText;
+  
+  // 1. استخراج السعر
+  let priceElem = card.querySelector('.p-price');
+  let price;
+  if (priceElem && priceElem.innerText) { // إذا كان السعر عنصراً مرئياً/مخفياً
+      price = parseFloat(priceElem.innerText);
+  } else { // إذا كان السعر مدمجاً في نص الزر (للتصنيفات والمجلات)
+      const buttonText = btn.innerText;
+      const match = buttonText.match(/\((\d+\.\d+|\d+)\s+د\.ت\)/);
+      price = match ? parseFloat(match[1]) : 0;
+  }
+  
+  // 2. استخراج الكمية (1 افتراضياً أو من حقل input)
+  let qtyElem = card.querySelector('.p-qty');
+  const qty = qtyElem ? parseInt(qtyElem.value) : 1;
+  
+  if (qty <= 0) { showToast('⚠️ يجب أن يكون العدد 1 أو أكثر.', 'error'); return; }
+
+  // 3. استخراج المقاس (إذا كان متاحاً)
+  let size = '';
+  if (card.getAttribute('data-has-size') === 'true') {
+      const sizeElem = card.querySelector('.p-size');
+      size = sizeElem ? ` (مقاس: ${sizeElem.value})` : '';
+  }
+
+  const item={name: name + size,price,qty, originalName: name, size: size};
+  const cart=JSON.parse(localStorage.getItem('cart'))||[];
+  
+  const existingItemIndex = cart.findIndex(
+      cartItem => cartItem.originalName === item.originalName && cartItem.size === item.size
+  );
+  
+  let toastMsg = '';
+
+  if (existingItemIndex > -1) {
+      cart[existingItemIndex].qty += item.qty;
+      toastMsg = `🛒 تمت زيادة عدد ${name.split('(')[0].trim()} في السلة.`;
+  } else {
+      cart.push(item);
+      toastMsg = `🛒 تمت إضافة ${name.split('(')[0].trim()} إلى السلة.`;
+  }
+  
+  localStorage.setItem('cart', JSON.stringify(cart));
+  showToast(toastMsg, 'success');
+  loadCart();
+}
+
+function loadCart(){
+  const cart=JSON.parse(localStorage.getItem('cart'))||[];
+  const list=document.getElementById('cartItems');
+  list.innerHTML='';
+  if(cart.length===0){ list.innerHTML='<li>سلتك فارغة</li>'; return; }
+  let total=0;
+  cart.forEach((item,idx)=>{
+    total += item.price*item.qty;
+    const li=document.createElement('li');
+    li.className='cart-item';
+    li.innerHTML=`<span>${item.qty} × ${item.name} - ${item.price.toFixed(2)} د.ت</span>
+                  <button onclick="removeItem(${idx})">❌</button>`;
+    list.appendChild(li);
+  });
+  const liTotal=document.createElement('li');
+  liTotal.innerHTML=`<strong>المجموع: ${total.toFixed(2)} د.ت</strong>`;
+  list.appendChild(liTotal);
+}
+
+function removeItem(idx){
+  const cart=JSON.parse(localStorage.getItem('cart'))||[];
+  const removedItem = cart[idx].name;
+  cart.splice(idx,1);
+  localStorage.setItem('cart', JSON.stringify(cart));
+  showToast(`🗑️ تم حذف ${removedItem.split('(')[0].trim()} من السلة.`, 'info');
+  loadCart();
+}
+
+function sendOrder(){
+  const cart=JSON.parse(localStorage.getItem('cart'))||[];
+  const name=document.getElementById('custName').value.trim();
+  const address=document.getElementById('custAddress').value.trim();
+  const phone=document.getElementById('custPhone').value.trim();
+  
+  if(cart.length===0){ showToast('⚠️ سلتك فارغة، لا يمكن إرسال الطلب.', 'error'); return; }
+  if(!name||!address||!phone){ showToast('⚠️ الرجاء ملء جميع حقول معلومات الشحن.', 'error'); return; }
+
+  let total = 0;
+  let order=`🛍️ طلب جديد من SamLux\n\n👤 الاسم: ${name}\n📍 العنوان: ${address}\n📞 الهاتف: ${phone}\n\n📦 المنتجات:\n`;
+  cart.forEach((it,i)=>{
+    order+=`${i+1}. ${it.qty} × ${it.name} - ${it.price.toFixed(2)} د.ت\n`;
+    total += it.price * it.qty;
+  });
+  order += `\n💰 الإجمالي: ${total.toFixed(2)} د.ت\n`;
+
+
+  const waUrl='https://wa.me/21629659141?text='+encodeURIComponent(order);
+  window.open(waUrl,'_blank');
+
+  localStorage.removeItem('cart');
+  loadCart();
+  document.getElementById('custName').value='';
+  document.getElementById('custAddress').value='';
+  document.getElementById('custPhone').value='';
+  
+  showToast('✅ تم إرسال طلبك! سنتواصل معك قريباً عبر واتساب.', 'success');
+}
+
+// ===== وظائف قائمة المستخدم =====
+const userBtn=document.getElementById('userBtn');
+const userDropdown=document.getElementById('userDropdown');
+userBtn.addEventListener('click',()=>{
+  userDropdown.style.display=(userDropdown.style.display==='block')?'none':'block';
+});
+window.addEventListener('click',(e)=>{
+  if(!userBtn.contains(e.target)&&!userDropdown.contains(e.target)){
+    userDropdown.style.display='none';
+  }
+});
+function updateUserDropdown(user){
+  document.getElementById('dropdownName').innerText='الاسم: '+user.name;
+  document.getElementById('dropdownEmail').innerText='الإيميل: '+user.email;
+}
+
+// ===== وظائف شريط تمرير التصنيفات (Category Slider) =====
+const catContainer = document.querySelector('.cat-container');
+const catNextBtn = document.getElementById('catNextBtn');
+const catPrevBtn = document.getElementById('catPrevBtn');
+let catScrollPos = 0;
+let catCardWidthWithMargin = 0;
+
+function calculateCatCardWidth() {
+    const firstCard = catContainer.querySelector('.cat-card');
+    if (firstCard) { catCardWidthWithMargin = firstCard.offsetWidth + 20; }
+}
+function updateCatSlider() {
+    if (catCardWidthWithMargin === 0) calculateCatCardWidth();
+    catContainer.style.transform = `translateX(${catScrollPos * catCardWidthWithMargin}px)`;
+}
+catNextBtn.addEventListener('click', () => {
+  const maxScroll = catContainer.children.length - 1;
+  catScrollPos = Math.max(catScrollPos - 1, -maxScroll);
+  updateCatSlider();
+});
+catPrevBtn.addEventListener('click', () => {
+  catScrollPos = Math.min(catScrollPos + 1, 0); 
+  updateCatSlider();
+});
+
+// الحركة التلقائية للتصنيفات
+setInterval(() => {
+  const maxScroll = catContainer.children.length - 1;
+  const maxScrollIndex = -maxScroll;
+  if (catScrollPos <= maxScrollIndex) { catScrollPos = 0; } else { catScrollPos = catScrollPos - 1; }
+  updateCatSlider();
+}, 4000);
+
+// ===== وظائف شريط تمرير المجلة (Magazine Carousel) =====
+const magazineTrack = document.getElementById('magazineTrack');
+let magCardWidth = 330; 
+let magazineIndex = 0;
+
+function slideMagazine(direction) {
+    const cardCount = magazineTrack.querySelectorAll('.magazine-card').length;
+    const cardsToScroll = 1; 
+
+    magazineIndex += direction * cardsToScroll;
+
+    const containerWidth = magazineTrack.parentElement.offsetWidth;
+    const maxVisibleCards = Math.floor(containerWidth / magCardWidth); 
+    const maxScrollIndex = cardCount - maxVisibleCards;
+
+    if (magazineIndex < 0) { magazineIndex = 0; }
+    if (magazineIndex > maxScrollIndex) { magazineIndex = maxScrollIndex > 0 ? maxScrollIndex : 0; }
+
+    const offset = -magazineIndex * magCardWidth;
+    magazineTrack.style.transform = `translateX(${offset}px)`;
+}
+
+// ===== تحميل الصفحة =====
+document.addEventListener('DOMContentLoaded',()=>{
+  calculateCatCardWidth(); 
+  window.addEventListener('resize', () => {
+      calculateCatCardWidth();
+      slideMagazine(0);
+  });
+
+  const user=JSON.parse(localStorage.getItem('loggedInUser'));
+  if(user){
+    showPage('storePage');
+    loadCart();
+    updateUserDropdown(user);
+  } else {
+    showPage('signupPage');
+  }
+});
+</script>
+</body>
+</html>
